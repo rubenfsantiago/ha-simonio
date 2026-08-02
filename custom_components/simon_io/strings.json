@@ -1,0 +1,55 @@
+{
+  "title": "Simon iO Local",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to a Simon Hub Pro",
+        "description": "Enter the local hub connection and the device IDs to expose. The Basic credential field is masked and stored in the Home Assistant config entry.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "credential": "Basic credential",
+          "device_ids": "Device IDs (comma-separated)",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update authentication",
+        "description": "The hub rejected the stored credential. Enter a new Basic credential.",
+        "data": {
+          "credential": "Basic credential"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to the hub or read the configured devices",
+      "invalid_auth": "The hub rejected the Basic credential",
+      "device_ids_required": "Enter at least one device ID"
+    },
+    "abort": {
+      "already_configured": "This hub is already configured",
+      "reauth_successful": "Authentication was updated successfully"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Simon iO Local options",
+        "data": {
+          "device_ids": "Device IDs (comma-separated)",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "device_ids_required": "Enter at least one device ID"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "power": {
+        "name": "Power"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "simon_io",
+  "name": "Simon iO Local",
+  "codeowners": ["@rubenfsantiago"],
+  "config_flow": true,
+  "documentation": "https://github.com/rubenfsantiago/ha-simonio",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/rubenfsantiago/ha-simonio/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
