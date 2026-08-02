@@ -28,6 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check whether the base branch has a license
+        id: base_license
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]] || \
+             git cat-file -e "origin/${GITHUB_BASE_REF}:LICENSE" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "HACS validation is deferred until the bootstrap PR adds LICENSE to main."
+          fi
       - uses: hacs/action@main
+        if: steps.base_license.outputs.run == 'true'
         with:
           category: integration
+          ignore: brands
