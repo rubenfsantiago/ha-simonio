@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.venv/
+.ha-venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.pcap
+*.har
+*.egg-info/
+diagnostics*.json
