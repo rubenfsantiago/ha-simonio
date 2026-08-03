@@ -29,7 +29,6 @@ class SimonIOCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         hass: HomeAssistant,
         config_entry: ConfigEntry,
         client: SimonIOClient,
-        device_ids: list[str],
         scan_interval: int,
     ) -> None:
         super().__init__(
@@ -40,12 +39,11 @@ class SimonIOCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             update_interval=timedelta(seconds=scan_interval),
         )
         self.client = client
-        self.device_ids = device_ids
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
-        """Fetch every explicitly configured device."""
+        """Fetch the complete local device inventory in one request."""
         try:
-            return await self.client.async_get_devices(self.device_ids)
+            return await self.client.async_get_devices()
         except SimonIOAuthenticationError as err:
             raise ConfigEntryAuthFailed from err
         except SimonIOConnectionError as err:

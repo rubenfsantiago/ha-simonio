@@ -23,14 +23,12 @@ from .api import (
 )
 from .const import (
     CONF_CREDENTIAL,
-    CONF_DEVICE_IDS,
     CONF_SCAN_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
-    parse_device_ids,
 )
 
 
@@ -48,9 +46,6 @@ def _schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 CONF_CREDENTIAL, default=defaults.get(CONF_CREDENTIAL, "")
             ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
             vol.Required(
-                CONF_DEVICE_IDS, default=defaults.get(CONF_DEVICE_IDS, "")
-            ): str,
-            vol.Required(
                 CONF_SCAN_INTERVAL,
                 default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): vol.All(
@@ -62,9 +57,6 @@ def _schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
 
 
 async def _validate_input(hass: HomeAssistant, data: dict[str, Any]) -> None:
-    device_ids = parse_device_ids(data[CONF_DEVICE_IDS])
-    if not device_ids:
-        raise ValueError("At least one device ID is required")
     client = SimonIOClient(
         async_get_clientsession(hass),
         data[CONF_HOST],
@@ -72,13 +64,14 @@ async def _validate_input(hass: HomeAssistant, data: dict[str, Any]) -> None:
         data[CONF_CREDENTIAL],
     )
     await client.async_validate()
-    await client.async_get_devices(device_ids)
+    await client.async_get_devices()
 
 
 class SimonIOConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Simon iO Local."""
 
     VERSION = 1
+    MINOR_VERSION = 2
     _reauth_entry: config_entries.ConfigEntry
 
     async def async_step_user(
@@ -93,15 +86,10 @@ class SimonIOConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_auth"
             except SimonIOConnectionError:
                 errors["base"] = "cannot_connect"
-            except ValueError:
-                errors[CONF_DEVICE_IDS] = "device_ids_required"
             else:
                 unique_id = f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}"
                 await self.async_set_unique_id(unique_id.lower())
                 self._abort_if_unique_id_configured()
-                user_input[CONF_DEVICE_IDS] = ",".join(
-                    parse_device_ids(user_input[CONF_DEVICE_IDS])
-                )
                 return self.async_create_entry(
                     title=f"Simon iO Local ({user_input[CONF_HOST]})",
                     data=user_input,
@@ -158,24 +146,16 @@ class SimonIOConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class SimonIOOptionsFlow(OptionsFlowWithReload):
-    """Configure device IDs and polling interval."""
+    """Configure the polling interval."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage Simon iO options."""
-        errors: dict[str, str] = {}
         if user_input is not None:
-            device_ids = parse_device_ids(user_input[CONF_DEVICE_IDS])
-            if device_ids:
-                user_input[CONF_DEVICE_IDS] = ",".join(device_ids)
-                return self.async_create_entry(data=user_input)
-            errors[CONF_DEVICE_IDS] = "device_ids_required"
+            return self.async_create_entry(data=user_input)
 
         defaults = {
-            CONF_DEVICE_IDS: self.config_entry.options.get(
-                CONF_DEVICE_IDS, self.config_entry.data[CONF_DEVICE_IDS]
-            ),
             CONF_SCAN_INTERVAL: self.config_entry.options.get(
                 CONF_SCAN_INTERVAL,
                 self.config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
@@ -183,7 +163,6 @@ class SimonIOOptionsFlow(OptionsFlowWithReload):
         }
         schema = vol.Schema(
             {
-                vol.Required(CONF_DEVICE_IDS, default=defaults[CONF_DEVICE_IDS]): str,
                 vol.Required(
                     CONF_SCAN_INTERVAL,
                     default=defaults[CONF_SCAN_INTERVAL],
@@ -193,4 +172,4 @@ class SimonIOOptionsFlow(OptionsFlowWithReload):
                 ),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="init", data_schema=schema)
