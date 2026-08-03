@@ -48,6 +48,43 @@ async def test_validate_and_read_device(api_module, fake_response, fake_session)
 
 
 @pytest.mark.asyncio
+async def test_get_devices_uses_global_inventory(
+    api_module, fake_response, fake_session
+):
+    second_device = {**_device(), "id": "wifi-2_1", "name": "Kitchen"}
+    session = fake_session(fake_response(200, [_device(True), second_device]))
+    client = api_module.SimonIOClient(session, HOST, PORT, CREDENTIAL)
+
+    devices = await client.async_get_devices()
+
+    assert list(devices) == [DEVICE_ID, "wifi-2_1"]
+    assert devices[DEVICE_ID]["name"] == "Office"
+    assert session.requests[0]["method"] == "GET"
+    assert session.requests[0]["url"] == f"http://{HOST}:{PORT}/api/v1/devices"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {},
+        ["not-a-device"],
+        [{"name": "Missing ID"}],
+        [{"id": DEVICE_ID}, {"id": DEVICE_ID}],
+    ],
+)
+async def test_get_devices_rejects_invalid_inventory(
+    api_module, fake_response, fake_session, payload
+):
+    session = fake_session(fake_response(200, payload))
+    client = api_module.SimonIOClient(session, HOST, PORT, CREDENTIAL)
+
+    with pytest.raises(api_module.SimonIOConnectionError):
+        await client.async_get_devices()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("state", [True, False])
 async def test_set_switch_uses_confirmed_patch(
     api_module, fake_response, fake_session, state

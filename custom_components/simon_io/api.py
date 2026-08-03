@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Iterable
 from typing import Any
 
 from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
@@ -69,15 +67,31 @@ class SimonIOClient:
             )
         return data
 
-    async def async_get_devices(
-        self, device_ids: Iterable[str]
-    ) -> dict[str, dict[str, Any]]:
-        """Read configured devices without assuming a global inventory endpoint."""
-        ids = tuple(device_ids)
-        devices = await asyncio.gather(
-            *(self.async_get_device(device_id) for device_id in ids)
-        )
-        return {device["id"]: device for device in devices}
+    async def async_get_devices(self) -> dict[str, dict[str, Any]]:
+        """Read and validate the complete local device inventory."""
+        data = await self._async_request("GET", "/devices")
+        if not isinstance(data, list) or not data:
+            raise SimonIOConnectionError(
+                "The hub returned an empty or invalid device inventory"
+            )
+
+        devices: dict[str, dict[str, Any]] = {}
+        for device in data:
+            if not isinstance(device, dict):
+                raise SimonIOConnectionError(
+                    "The hub returned an invalid device inventory item"
+                )
+            device_id = device.get("id")
+            if not isinstance(device_id, str) or not device_id:
+                raise SimonIOConnectionError(
+                    "The hub returned a device without a valid ID"
+                )
+            if device_id in devices:
+                raise SimonIOConnectionError(
+                    f"The hub returned duplicate device ID {device_id}"
+                )
+            devices[device_id] = device
+        return devices
 
     async def async_patch_device(
         self, device_id: str, changes: dict[str, Any]

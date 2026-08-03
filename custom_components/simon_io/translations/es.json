@@ -4,12 +4,11 @@
     "step": {
       "user": {
         "title": "Conectar con un Simon Hub Pro",
-        "description": "Introduce la conexión local del hub y los identificadores de los dispositivos. El campo de credencial Basic se oculta y se guarda en la entrada de configuración de Home Assistant.",
+        "description": "Introduce la conexión local del hub. Los dispositivos compatibles se descubren automáticamente con una única consulta local de inventario. El campo de credencial Basic se oculta y se guarda en la entrada de configuración de Home Assistant.",
         "data": {
           "host": "Host",
           "port": "Puerto",
           "credential": "Credencial Basic",
-          "device_ids": "IDs de dispositivo (separados por comas)",
           "scan_interval": "Intervalo de actualización (segundos)"
         }
       },
@@ -22,9 +21,8 @@
       }
     },
     "error": {
-      "cannot_connect": "No se pudo conectar con el hub o leer los dispositivos configurados",
-      "invalid_auth": "El hub rechazó la credencial Basic",
-      "device_ids_required": "Introduce al menos un ID de dispositivo"
+      "cannot_connect": "No se pudo conectar con el hub o descubrir sus dispositivos",
+      "invalid_auth": "El hub rechazó la credencial Basic"
     },
     "abort": {
       "already_configured": "Este hub ya está configurado",
@@ -36,13 +34,9 @@
       "init": {
         "title": "Opciones de Simon iO Local",
         "data": {
-          "device_ids": "IDs de dispositivo (separados por comas)",
           "scan_interval": "Intervalo de actualización (segundos)"
         }
       }
-    },
-    "error": {
-      "device_ids_required": "Introduce al menos un ID de dispositivo"
     }
   },
   "entity": {
